@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Reconoce colores</title>
+<meta name="theme-color" content="#14141f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Colores">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#14141f;color:#f5f2ea;min-height:100vh;padding:16px}
+h1{font-size:28px;margin:4px 0 4px;text-align:center}
+.sub{text-align:center;color:#c9c4b8;margin:0 0 16px;font-size:15px}
+.botones{display:flex;gap:10px;margin-bottom:14px}
+button{flex:1;border:0;border-radius:16px;padding:16px 10px;font-size:18px;font-weight:700;cursor:pointer}
+#btnFoto{background:#ffb703;color:#1c1503}
+#btnGaleria{background:#2a2a3d;color:#f5f2ea;border:2px solid #4a4a66}
+#zonaFoto{position:relative;background:#1e1e2e;border:2px dashed #4a4a66;border-radius:18px;min-height:240px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#lienzo{width:100%;height:auto;display:none;touch-action:manipulation}
+#vacio{color:#9d988c;text-align:center;padding:34px 18px;font-size:17px;line-height:1.5}
+#marca{position:absolute;width:44px;height:44px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.65),inset 0 0 0 2px rgba(0,0,0,.35);transform:translate(-50%,-50%);pointer-events:none;display:none}
+#resultado{display:none;margin-top:14px;background:#1e1e2e;border-radius:18px;padding:14px;align-items:center;gap:14px}
+#muestra{width:92px;height:92px;border-radius:16px;border:3px solid #fff;flex:none}
+#nombre{font-size:27px;font-weight:800;line-height:1.15}
+#codigos{color:#d8d2c4;font-size:17px;margin-top:5px;line-height:1.45;word-break:break-all}
+#btnCopiar{width:100%;margin-top:12px;background:#06d6a0;color:#04241b;display:none}
+#historialTitulo{display:none;margin:20px 0 8px;font-size:19px}
+#historial{display:flex;flex-direction:column;gap:8px}
+.ultimo{display:flex;align-items:center;gap:12px;background:#1e1e2e;border-radius:14px;padding:9px 12px;font-size:16px}
+.ultimo i{width:38px;height:38px;border-radius:10px;border:2px solid #fff;flex:none}
+.ultimo b{flex:1}
+.aviso{color:#bdb7a8;font-size:14px;line-height:1.5;text-align:center;margin:18px 4px 4px}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+<h1>🎨 Reconoce colores</h1>
+<p class="sub">Haz una foto y toca el objeto para saber su color.</p>
+<div class="botones"><button id="btnFoto">📷 Hacer foto</button><button id="btnGaleria">🖼️ Elegir de la galería</button></div>
+<input id="inputFoto" type="file" accept="image/*" capture="environment">
+<input id="inputGaleria" type="file" accept="image/*">
+<div id="zonaFoto"><div id="vacio">Todavía no hay foto.<br>Haz una foto o elige una de la galería.</div><canvas id="lienzo"></canvas><div id="marca"></div></div>
+<div id="resultado"><div id="muestra"></div><div><div id="nombre"></div><div id="codigos"></div></div></div>
+<button id="btnCopiar">📋 Copiar código</button>
+<h2 id="historialTitulo">Últimos colores</h2>
+<div id="historial"></div>
+<p class="aviso">La luz cambia el color: con luz natural se acierta mejor. La foto se queda en tu móvil; no se envía a ningún servidor.</p>
+<script>
+var COLORES=[['Negro',0,0,0],['Gris oscuro',64,64,64],['Gris',128,128,128],['Gris claro',192,192,192],['Plata',198,202,208],['Blanco',255,255,255],['Blanco roto',245,240,230],['Crema',255,253,208],['Marfil',255,255,240],['Beige',245,245,220],['Arena',194,178,128],['Caqui',195,176,145],['Marrón claro',181,101,29],['Marrón',139,69,19],['Chocolate',123,63,0],['Marrón oscuro',74,44,23],['Terracota',226,114,91],['Salmón',250,128,114],['Coral',255,127,80],['Rojo',255,0,0],['Rojo oscuro',139,0,0],['Granate',128,0,32],['Burdeos',110,0,28],['Carmesí',220,20,60],['Escarlata',255,36,0],['Naranja',255,165,0],['Naranja oscuro',255,140,0],['Ámbar',255,191,0],['Dorado',255,215,0],['Mostaza',228,168,0],['Amarillo',255,255,0],['Amarillo pálido',255,255,153],['Verde lima',128,255,0],['Verde claro',144,238,144],['Verde',0,160,0],['Verde oscuro',0,100,0],['Verde botella',0,64,32],['Verde oliva',128,128,0],['Verde menta',152,255,152],['Verde esmeralda',80,200,120],['Turquesa',64,224,208],['Cian',0,255,255],['Azul verdoso',0,128,128],['Azul cielo',135,206,235],['Azul claro',173,216,230],['Azul',0,0,255],['Azul medio',0,102,204],['Azul marino',0,0,128],['Azul noche',25,25,112],['Índigo',75,0,130],['Violeta',143,0,255],['Morado',128,0,128],['Púrpura',160,32,240],['Lila',200,162,200],['Lavanda',230,230,250],['Rosa claro',255,182,193],['Rosa',255,105,180],['Rosa fuerte',255,20,147],['Fucsia',255,0,255],['Magenta',230,0,180],['Melocotón',255,218,185],['Ocre',204,119,34],['Cobre',184,115,51],['Bronce',205,127,50]];
+function nombreColor(r,g,b){var mejor=COLORES[0],distancia=1e18;for(var i=0;i<COLORES.length;i++){var c=COLORES[i],rm=(r+c[1])/2,dr=r-c[1],dg=g-c[2],db=b-c[3],d=(2+rm/256)*dr*dr+4*dg*dg+(2+(255-rm)/256)*db*db;if(d<distancia){distancia=d;mejor=c}}return mejor[0]}
+function hex(r,g,b){return '#'+[r,g,b].map(function(v){return v.toString(16).padStart(2,'0')}).join('').toUpperCase()}
+var lienzo=document.getElementById('lienzo'),ctx=lienzo.getContext('2d',{willReadFrequently:true}),zona=document.getElementById('zonaFoto'),marca=document.getElementById('marca'),ultimoHex='';
+function cargarFoto(archivo){if(!archivo)return;var url=URL.createObjectURL(archivo),img=new Image();img.onload=function(){var escala=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));lienzo.width=Math.max(1,Math.round(img.naturalWidth*escala));lienzo.height=Math.max(1,Math.round(img.naturalHeight*escala));ctx.drawImage(img,0,0,lienzo.width,lienzo.height);document.getElementById('vacio').style.display='none';lienzo.style.display='block';marca.style.display='none';URL.revokeObjectURL(url)};img.src=url}
+document.getElementById('btnFoto').onclick=function(){document.getElementById('inputFoto').click()};
+document.getElementById('btnGaleria').onclick=function(){document.getElementById('inputGaleria').click()};
+document.getElementById('inputFoto').onchange=function(e){cargarFoto(e.target.files[0]);e.target.value=''};
+document.getElementById('inputGaleria').onchange=function(e){cargarFoto(e.target.files[0]);e.target.value=''};
+lienzo.addEventListener('click',function(e){var rect=lienzo.getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)*lienzo.width/rect.width),y=Math.floor((e.clientY-rect.top)*lienzo.height/rect.height);x=Math.max(0,Math.min(lienzo.width-1,x));y=Math.max(0,Math.min(lienzo.height-1,y));var radio=4,x0=Math.max(0,x-radio),y0=Math.max(0,y-radio),ancho=Math.min(lienzo.width-x0,radio*2+1),alto=Math.min(lienzo.height-y0,radio*2+1),datos=ctx.getImageData(x0,y0,ancho,alto).data,r=0,g=0,b=0,n=0;for(var i=0;i<datos.length;i+=4){r+=datos[i];g+=datos[i+1];b+=datos[i+2];n++}r=Math.round(r/n);g=Math.round(g/n);b=Math.round(b/n);ultimoHex=hex(r,g,b);var nombre=nombreColor(r,g,b);marca.style.left=(e.clientX-rect.left+zona.scrollLeft)+'px';marca.style.top=(e.clientY-rect.top+zona.scrollTop)+'px';marca.style.display='block';document.getElementById('muestra').style.background=ultimoHex;document.getElementById('nombre').textContent=nombre;document.getElementById('codigos').textContent=ultimoHex+' · RGB('+r+', '+g+', '+b+')';document.getElementById('resultado').style.display='flex';var copiar=document.getElementById('btnCopiar');copiar.style.display='block';copiar.textContent='📋 Copiar código';document.getElementById('historialTitulo').style.display='block';var fila=document.createElement('div');fila.className='ultimo';var muestra=document.createElement('i');muestra.style.background=ultimoHex;var texto=document.createElement('b');texto.textContent=nombre;var codigo=document.createElement('span');codigo.textContent=ultimoHex;fila.appendChild(muestra);fila.appendChild(texto);fila.appendChild(codigo);var historial=document.getElementById('historial');historial.insertBefore(fila,historial.firstChild);while(historial.children.length>8)historial.removeChild(historial.lastChild);if(navigator.vibrate)navigator.vibrate(25)});
+document.getElementById('btnCopiar').onclick=function(){var boton=this;function hecho(){boton.textContent='✅ Código copiado: '+ultimoHex}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ultimoHex).then(hecho).catch(function(){boton.textContent=ultimoHex})}else{boton.textContent=ultimoHex}};
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script></body></html>
